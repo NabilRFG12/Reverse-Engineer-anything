@@ -141,6 +141,13 @@ def digest(path: Path) -> str:
     return value.hexdigest()
 
 
+def parse_proc_stat(raw: str) -> tuple[int, int]:
+    """Return (pid, ppid) from /proc/<pid>/stat; comm may contain spaces and parentheses."""
+    open_paren = raw.index("(")
+    close_paren = raw.rindex(")")
+    return int(raw[:open_paren]), int(raw[close_paren + 1 :].split()[1])
+
+
 def descendants(pid: int) -> set[int]:
     found = {pid}
     changed = True
@@ -148,9 +155,7 @@ def descendants(pid: int) -> set[int]:
         changed = False
         for stat in Path("/proc").glob("[0-9]*/stat"):
             try:
-                fields = stat.read_text().split()
-                child = int(fields[0])
-                parent = int(fields[3])
+                child, parent = parse_proc_stat(stat.read_text())
             except (OSError, ValueError, IndexError):
                 continue
             if parent in found and child not in found:
