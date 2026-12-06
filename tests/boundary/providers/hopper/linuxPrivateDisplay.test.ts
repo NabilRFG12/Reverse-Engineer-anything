@@ -31,6 +31,9 @@ const dialogDetectionFixturePath = fileURLToPath(
 const cleanupTimeoutFixturePath = fileURLToPath(
   new URL("../../../fixtures/hopperCleanupTimeout.py", import.meta.url),
 );
+const procStatFixturePath = fileURLToPath(
+  new URL("../../../fixtures/hopperProcStat.py", import.meta.url),
+);
 
 type DiagnosticOverrides = Partial<
   Omit<HopperStartupDiagnostic, "failure_code" | "status">
@@ -125,6 +128,18 @@ describe("Hopper process cleanup", () => {
       expect(parsed.elapsed_ms).toBeLessThan(4_000);
     },
   );
+});
+
+describe("Hopper process ownership", () => {
+  it("parses /proc stat lines whose comm contains spaces or parentheses", () => {
+    const result = spawnSync(
+      "/usr/bin/python3",
+      [procStatFixturePath, helperPath],
+      { encoding: "utf8" },
+    );
+    expect(result.stderr).toMatch(/\nOK\n$/u);
+    expect(result.status).toBe(0);
+  });
 });
 
 describe("Linux private display selection", () => {
